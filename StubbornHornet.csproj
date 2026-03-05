@@ -22,6 +22,7 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <RepositoryUrl>https://github.com/MCXGK3/StubbornHornet</RepositoryUrl>
+    <ManagedDir>$(SilksongFolder)\Hollow Knight Silksong_Data\Managed\</ManagedDir>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="BepInEx.Analyzers" Version="1.0.8" PrivateAssets="all" />
@@ -30,7 +31,17 @@
     <PackageReference Include="Harmonize" Version="1.0.3" PrivateAssets="all" />
     <PackageReference Include="Hamunii.BepInEx.AutoPlugin" Version="2.0.1" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Unity.Analyzers" Version="1.25.0" PrivateAssets="all" />
-    <PackageReference
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
+    <PackageReference Include="MonoDetour.HookGen" Version="0.7.*" PrivateAssets="all" />
+    <PackageReference Include="MonoDetour" Version="[*,2.0)" />
+    <!-- <PackageReference Include="Silksong.ModMenu" Version="*" />
+    <PackageReference Include="Silksong.PrepatcherPlugin" Version="*"/> -->
+    <LocalReferences
+      Include="$(ManagedDir)*.dll"
+      Exclude="$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll"
+    />
+    <Reference Include="@(LocalReferences)" Private="false" Publicize="true" />
+    <!-- <PackageReference
       Include="UnityEngine.Modules"
       Version="6000.0.50"
       IncludeAssets="compile"
@@ -40,7 +51,8 @@
       Version="*-*"
       PrivateAssets="all"
 
-    />
+    /> -->
+    <EmbeddedResource Include="assets\*.png" />
   </ItemGroup>
 
   <ItemGroup>
