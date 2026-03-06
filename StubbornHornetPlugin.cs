@@ -6,11 +6,14 @@ using GlobalEnums;
 using MonoDetour;
 using MonoDetour.DetourTypes;
 using MonoDetour.HookGen;
+using Silksong.FsmUtil;
 [assembly: MonoDetourTargets(typeof(HeroController), GenerateControlFlowVariants = true)]
+[assembly: MonoDetourTargets(typeof(PlayMakerFSM), GenerateControlFlowVariants = true)]
 namespace StubbornHornet;
 
 // TODO - adjust the plugin guid as needed
 [BepInAutoPlugin(id: "io.github.MCXGK3.stubbornhornet")]
+[BepInDependency("org.silksong-modding.fsmutil")]
 
 public partial class StubbornHornetPlugin : BaseUnityPlugin
 {
@@ -29,8 +32,49 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
     {
         Md.HeroController.Start.Postfix(AddArrowGame);
         Md.HeroController.Attack.ControlFlowPrefix(ControlAttack);
-
+        Md.HeroController.CanNailArt.Postfix(PostfixCanNailArt);
+        Md.PlayMakerFSM.Start.Prefix(PlayMakerFSMStartPrefix);
     }
+
+    private void PlayMakerFSMStartPrefix(PlayMakerFSM self)
+    {
+        try
+        {
+            if (self.FsmName == "Sprint" && self.gameObject.name.Contains("Hornet"))
+            {
+                self.AddTransition("Dash Stab Dir", "CANCEL", "Regain Control Normal");
+                self.InsertMethod("Dash Stab Dir", 0, (action) =>
+                {
+                    if (!instance.enable.Value)
+                        return;
+                    var arrowGame = HeroController.instance.GetComponent<ArrowGame>();
+                    if (arrowGame == null)
+                        return;
+                    ArrowDirection targetDir = arrowGame.CurrentTargetArrow;
+                    bool facingRight = HeroController.instance.cState.facingRight;
+                    bool isMatch = (targetDir == ArrowDirection.Right && facingRight) ||
+                                    (targetDir == ArrowDirection.Left && !facingRight);
+                    if (!isMatch)
+                    {
+                        arrowGame.TriggerErrorEffect();
+                        logger.LogDebug($"[NailArt] Expected: {(facingRight ? "Right" : "Left")}, Actual: {targetDir}, Result: FAILED");
+                        action.fsmComponent.SendEvent("CANCEL");
+                    }
+                    else
+                    {
+                        arrowGame.OnSuccessfulAction();
+                        logger.LogDebug($"[NailArt] Expected: {(facingRight ? "Right" : "Left")}, Actual: {targetDir}, Result: SUCCESS");
+                    }
+                }
+                );
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError($"An error occurred in {nameof(PlayMakerFSMStartPrefix)}: {ex}");
+        }
+    }
+
 
     private ReturnFlow ControlAttack(HeroController self, ref AttackDirection attackDir)
     {
@@ -84,10 +128,49 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
         {
             var arrowGame = self.gameObject.AddComponent<ArrowGame>();
             arrowGame.SetModEnabled(true);
+
         }
         catch (Exception ex)
         {
             logger.LogError($"An error occurred in {nameof(AddArrowGame)}: {ex}");
+        }
+    }
+
+    private static void PostfixCanNailArt(HeroController self, ref bool __result)
+    {
+        try
+        {
+            if (!instance.enable.Value)
+                return;
+
+            var arrowGame = HeroController.instance.GetComponent<ArrowGame>();
+            if (arrowGame == null)
+                return;
+
+            if (__result)
+            {
+                ArrowDirection targetDir = arrowGame.CurrentTargetArrow;
+                bool facingRight = HeroController.instance.cState.facingRight;
+
+                bool isMatch = (targetDir == ArrowDirection.Right && facingRight) ||
+                               (targetDir == ArrowDirection.Left && !facingRight);
+
+                if (!isMatch)
+                {
+                    __result = false;
+                    arrowGame.TriggerErrorEffect();
+                    logger.LogDebug($"[NailArt] Expected: {(facingRight ? "Right" : "Left")}, Actual: {targetDir}, Result: FAILED");
+                }
+                else
+                {
+                    arrowGame.OnSuccessfulAction();
+                    logger.LogDebug($"[NailArt] Expected: {(facingRight ? "Right" : "Left")}, Actual: {targetDir}, Result: SUCCESS");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError($"Error in PostfixCanNailArt: {ex}");
         }
     }
 
