@@ -34,7 +34,11 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
         Md.HeroController.Attack.ControlFlowPrefix(ControlAttack);
         Md.HeroController.CanNailArt.Postfix(PostfixCanNailArt);
         Md.PlayMakerFSM.Start.Prefix(PlayMakerFSMStartPrefix);
+        Md.HeroController.GetWillThrowTool.ControlFlowPrefix(ControlGetWillThrowTool);
     }
+
+
+
 
     private void PlayMakerFSMStartPrefix(PlayMakerFSM self)
     {
@@ -172,6 +176,70 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
         {
             logger.LogError($"Error in PostfixCanNailArt: {ex}");
         }
+    }
+
+    private ReturnFlow ControlGetWillThrowTool(HeroController self, ref bool reportFailure, ref bool returnValue)
+    {
+        try
+        {
+            if (!enable.Value)
+            {
+                return ReturnFlow.None;
+            }
+
+            var arrowGame = HeroController.instance.GetComponent<ArrowGame>();
+            if (arrowGame == null)
+            {
+                return ReturnFlow.None;
+            }
+
+
+            bool isHoldingUp = InputHandler.Instance.inputActions.Up.IsPressed;
+            bool isHoldingDown = InputHandler.Instance.inputActions.Down.IsPressed;
+
+            ArrowDirection targetDir = arrowGame.CurrentTargetArrow;
+            bool facingRight = HeroController.instance.cState.facingRight;
+
+            bool isAllowed = false;
+
+            if (isHoldingUp || isHoldingDown)
+            {
+                if (isHoldingUp && targetDir == ArrowDirection.Up)
+                {
+                    isAllowed = true;
+                }
+                else if (isHoldingDown && targetDir == ArrowDirection.Down)
+                {
+                    isAllowed = true;
+                }
+            }
+            else
+            {
+                if ((targetDir == ArrowDirection.Right && facingRight) ||
+                    (targetDir == ArrowDirection.Left && !facingRight))
+                {
+                    isAllowed = true;
+                }
+            }
+
+            if (isAllowed)
+            {
+                arrowGame.OnSuccessfulAction();
+                logger.LogDebug($"[GetWillThrowTool]  Target: {targetDir}, FacingRight: {facingRight}, Result: SUCCESS");
+                return ReturnFlow.None;
+            }
+            else
+            {
+                arrowGame.TriggerErrorEffect();
+                logger.LogDebug($"[GetWillThrowTool]  Target: {targetDir}, FacingRight: {facingRight}, Result: FAILED");
+                return ReturnFlow.SkipOriginal;
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError($"An error occurred in {nameof(ControlGetWillThrowTool)}: {ex}");
+        }
+        return ReturnFlow.None;
     }
 
 }
