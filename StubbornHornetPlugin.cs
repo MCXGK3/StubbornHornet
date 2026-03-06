@@ -34,7 +34,7 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
         Md.HeroController.Attack.ControlFlowPrefix(ControlAttack);
         Md.HeroController.CanNailArt.Postfix(PostfixCanNailArt);
         Md.PlayMakerFSM.Start.Prefix(PlayMakerFSMStartPrefix);
-        Md.HeroController.GetWillThrowTool.ControlFlowPrefix(ControlGetWillThrowTool);
+        Md.HeroController.GetWillThrowTool.Postfix(ControlGetWillThrowTool);
     }
 
 
@@ -178,19 +178,23 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
         }
     }
 
-    private ReturnFlow ControlGetWillThrowTool(HeroController self, ref bool reportFailure, ref bool returnValue)
+    private void ControlGetWillThrowTool(HeroController self, ref bool reportFailure, ref bool returnValue)
     {
         try
         {
             if (!enable.Value)
             {
-                return ReturnFlow.None;
+                return;
             }
 
             var arrowGame = HeroController.instance.GetComponent<ArrowGame>();
             if (arrowGame == null)
             {
-                return ReturnFlow.None;
+                return;
+            }
+            if (!returnValue)
+            {
+                return;
             }
 
 
@@ -226,20 +230,21 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
             {
                 arrowGame.OnSuccessfulAction();
                 logger.LogDebug($"[GetWillThrowTool]  Target: {targetDir}, FacingRight: {facingRight}, Result: SUCCESS");
-                return ReturnFlow.None;
+                return;
             }
             else
             {
                 arrowGame.TriggerErrorEffect();
+                returnValue = false;
                 logger.LogDebug($"[GetWillThrowTool]  Target: {targetDir}, FacingRight: {facingRight}, Result: FAILED");
-                return ReturnFlow.SkipOriginal;
+                return;
             }
         }
         catch (Exception ex)
         {
             logger.LogError($"An error occurred in {nameof(ControlGetWillThrowTool)}: {ex}");
         }
-        return ReturnFlow.None;
+        return;
     }
 
 }
