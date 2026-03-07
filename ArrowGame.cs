@@ -326,7 +326,7 @@ public class ArrowGame : MonoBehaviour
         try
         {
             Assembly modAssembly = Assembly.GetExecutingAssembly();
-            string resourceName = "StubbornHornet.assets.left_arrow.png";
+            string resourceName = "StubbornHornet.assets.left-arrow.png";
 
             using (Stream stream = modAssembly.GetManifestResourceStream(resourceName))
             {
