@@ -35,6 +35,7 @@
     <PackageReference Include="MonoDetour.HookGen" Version="0.7.*" PrivateAssets="all" />
     <PackageReference Include="MonoDetour" Version="[*,2.0)" />
     <PackageReference Include="Silksong.FsmUtil" Version="0.3.14" />
+    <PackageReference Include="WavLib" Version="*-*" />
     <!-- <PackageReference Include="Silksong.ModMenu" Version="*" />
     <PackageReference Include="Silksong.PrepatcherPlugin" Version="*"/> -->
     <LocalReferences
@@ -54,6 +55,7 @@
 
     /> -->
     <EmbeddedResource Include="assets\*.png" />
+    <EmbeddedResource Include="assets\*.wav" />
   </ItemGroup>
 
   <ItemGroup>

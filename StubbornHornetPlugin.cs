@@ -22,6 +22,7 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
     ConfigEntry<bool> enable = null;
     ConfigEntry<int> arrowCount = null;
     ConfigEntry<float> arrowOpacity = null;
+    ConfigEntry<float> soundVolume = null;
     private void Awake()
     {
         // Put your initialization logic here
@@ -31,11 +32,16 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
         enable = Config.Bind("General", "Enable Mod", true, "Enable or disable the mod.");
         arrowCount = Config.Bind("General", "Arrow Count", 4, "Number of arrows.");
         arrowOpacity = Config.Bind("General", "Arrow Opacity", 1f, "Opacity of the arrows.");
+        soundVolume = Config.Bind("General", "Sound Volume", 5f, "Volume of the sound effects.");
         arrowCount.SettingChanged += (s, e) =>
         {
             ApplyArrowSettings();
         };
         arrowOpacity.SettingChanged += (s, e) =>
+        {
+            ApplyArrowSettings();
+        };
+        soundVolume.SettingChanged += (s, e) =>
         {
             ApplyArrowSettings();
         };
@@ -54,7 +60,7 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
         if (HeroController.instance != null)
         {
             var arrowGame = HeroController.instance.GetComponent<ArrowGame>();
-            arrowGame?.UpdateConfig(instance.arrowCount.Value, instance.arrowOpacity.Value);
+            arrowGame.UpdateConfig(instance.arrowCount.Value + 1, instance.arrowOpacity.Value, instance.soundVolume.Value);
         }
     }
 
@@ -72,7 +78,6 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
                     if (!instance.enable.Value)
                         return;
                     var arrowGame = HeroController.instance.GetComponent<ArrowGame>();
-                    arrowGame.SetConfig(instance.arrowCount.Value, instance.arrowOpacity.Value);
                     if (arrowGame == null)
                         return;
                     ArrowDirection targetDir = arrowGame.CurrentTargetArrow;

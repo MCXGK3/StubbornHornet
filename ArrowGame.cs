@@ -6,6 +6,7 @@ using GlobalEnums;
 using UnityEngine;
 using UnityEngine.UI;
 using Random = UnityEngine.Random;
+using WavLib;
 
 namespace StubbornHornet;
 
@@ -35,6 +36,11 @@ public class ArrowGame : MonoBehaviour
     private const float AnimationDuration = 0.2f;
 
     public ArrowDirection CurrentTargetArrow => _currentArrows[_arrowCount - 1];
+
+    private AudioSource _audioSource;
+    private AudioClip _successClip;
+    private AudioClip _failClip;
+    private float _soundVolume = 0.5f;
     public bool IsAnimating => _isAnimating;
 
     public bool IsAttackAllowed(AttackDirection dir)
@@ -67,7 +73,50 @@ public class ArrowGame : MonoBehaviour
         {
             RollArrows();
             StartCoroutine(PlaySuccessEffectCoroutine());
+            PlaySuccessSound();
         }
+    }
+    private void PlaySuccessSound()
+    {
+        if (_audioSource == null)
+        {
+            Log("PlaySuccessSound: AudioSource is null");
+            return;
+        }
+        if (_successClip == null)
+        {
+            Log("PlaySuccessSound: successClip is null");
+            return;
+        }
+        Log($"Playing success sound with volume {_soundVolume}");
+        _audioSource.PlayOneShot(_successClip, _soundVolume);
+    }
+
+    private bool _isPlayingFailSound = false;
+
+    private void PlayFailSound()
+    {
+        if (_isPlayingFailSound) return;
+        if (_audioSource == null)
+        {
+            Log("PlayFailSound: AudioSource is null");
+            return;
+        }
+        if (_failClip == null)
+        {
+            Log("PlayFailSound: failClip is null");
+            return;
+        }
+        Log($"Playing fail sound with volume {_soundVolume}");
+        _isPlayingFailSound = true;
+        _audioSource.PlayOneShot(_failClip, _soundVolume);
+        StartCoroutine(ResetFailSoundFlag());
+    }
+
+    private IEnumerator ResetFailSoundFlag()
+    {
+        yield return new WaitForSeconds(_failClip.length);
+        _isPlayingFailSound = false;
     }
     private IEnumerator PlaySuccessEffectCoroutine()
     {
@@ -89,6 +138,7 @@ public class ArrowGame : MonoBehaviour
         if (_arrowRenderers[0] == null || _isPlayingErrorEffect) return;
         _isPlayingErrorEffect = true;
         StartCoroutine(PlayErrorEffectCoroutine());
+        PlayFailSound();
     }
 
     private IEnumerator PlayErrorEffectCoroutine()
@@ -127,11 +177,43 @@ public class ArrowGame : MonoBehaviour
 
     private void Start()
     {
+        InitAudioSource();
         CleanupOldArrows();
         StartCoroutine(LoadCursorSpriteWithActivation());
+        StartCoroutine(LoadAudioClips());
         CreateArrowDisplay();
         GenerateNewArrows();
         SetModEnabled(_isEnabled);
+    }
+    private void InitAudioSource()
+    {
+        if (HeroController.instance == null) return;
+        GameObject playerObj = HeroController.instance.gameObject;
+        _audioSource = playerObj.GetComponent<AudioSource>();
+        if (_audioSource == null)
+        {
+            _audioSource = playerObj.AddComponent<AudioSource>();
+            _audioSource.spatialBlend = 0f;
+            _audioSource.playOnAwake = false;
+        }
+    }
+
+    private IEnumerator LoadAudioClips()
+    {
+        yield return null;
+        _successClip = LoadAudioClipFromResources("StubbornHornet.assets.success.wav");
+        _failClip = LoadAudioClipFromResources("StubbornHornet.assets.fail.wav");
+        Log($"Audio loaded: success={_successClip != null}, fail={_failClip != null}");
+    }
+
+    private AudioClip LoadAudioClipFromResources(string name)
+    {
+        WavData wavData = new();
+        wavData.Parse(Assembly.GetExecutingAssembly().GetManifestResourceStream(name));
+        float[] wavSoundData = wavData.GetSamples();
+        AudioClip audioClip = AudioClip.Create(name, wavSoundData.Length / wavData.FormatChunk.NumChannels, wavData.FormatChunk.NumChannels, (int)wavData.FormatChunk.SampleRate, false);
+        audioClip.SetData(wavSoundData, 0);
+        return audioClip;
     }
 
     private void CleanupOldArrows()
@@ -320,7 +402,7 @@ public class ArrowGame : MonoBehaviour
 
     private void Log(string message)
     {
-        StubbornHornetPlugin.logger.LogInfo($"[ArrowGame] {message}");
+        StubbornHornetPlugin.logger.LogDebug($"[ArrowGame] {message}");
     }
 
     public void SetModEnabled(bool enabled)
@@ -332,10 +414,11 @@ public class ArrowGame : MonoBehaviour
         }
     }
 
-    public void SetConfig(int arrowCount, float arrowOpacity)
+    public void SetConfig(int arrowCount, float arrowOpacity, float soundVolume)
     {
         _arrowCount = arrowCount;
         _arrowOpacity = arrowOpacity;
+        _soundVolume = soundVolume / 10f;
         ApplyOpacity(arrowOpacity);
     }
     private void ApplyOpacity(float opacity)
@@ -351,11 +434,12 @@ public class ArrowGame : MonoBehaviour
             }
         }
     }
-    public void UpdateConfig(int arrowCount, float arrowOpacity)
+    public void UpdateConfig(int arrowCount, float arrowOpacity, float soundVolume)
     {
         bool needRecreate = arrowCount != _arrowCount;
         _arrowCount = arrowCount;
         _arrowOpacity = arrowOpacity;
+        _soundVolume = soundVolume / 10f;
 
         if (needRecreate && _container != null)
         {
@@ -366,6 +450,7 @@ public class ArrowGame : MonoBehaviour
         else
         {
             ApplyOpacity(arrowOpacity);
+            SetTopArrowTransparent();
         }
     }
 

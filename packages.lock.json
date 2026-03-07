@@ -81,6 +81,12 @@
           "UnityEngine.Modules": "6000.0.50"
         }
       },
+      "WavLib": {
+        "type": "Direct",
+        "requested": "[*-*, )",
+        "resolved": "1.1.0",
+        "contentHash": "o0fCwP0UQWkbqADwFEGTnib021fxfApOb+sXtwQZtAT7VpsKgSp1uMbwUpycGofM6XyAQKfa1x/cxW2p2mxGWA=="
+      },
       "BepInEx.BaseLib": {
         "type": "Transitive",
         "resolved": "5.4.20",
