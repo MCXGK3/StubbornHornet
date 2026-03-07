@@ -20,6 +20,8 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
     internal static ManualLogSource logger { get; private set; } = null!;
     internal static StubbornHornetPlugin instance { get; private set; } = null!;
     ConfigEntry<bool> enable = null;
+    ConfigEntry<int> arrowCount = null;
+    ConfigEntry<float> arrowOpacity = null;
     private void Awake()
     {
         // Put your initialization logic here
@@ -27,6 +29,16 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
         logger = this.Logger;
         instance = this;
         enable = Config.Bind("General", "Enable Mod", true, "Enable or disable the mod.");
+        arrowCount = Config.Bind("General", "Arrow Count", 4, "Number of arrows.");
+        arrowOpacity = Config.Bind("General", "Arrow Opacity", 1f, "Opacity of the arrows.");
+        arrowCount.SettingChanged += (s, e) =>
+        {
+            ApplyArrowSettings();
+        };
+        arrowOpacity.SettingChanged += (s, e) =>
+        {
+            ApplyArrowSettings();
+        };
     }
     private void Start()
     {
@@ -37,6 +49,14 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
         Md.HeroController.GetWillThrowTool.Postfix(ControlGetWillThrowTool);
     }
 
+    private void ApplyArrowSettings()
+    {
+        if (HeroController.instance != null)
+        {
+            var arrowGame = HeroController.instance.GetComponent<ArrowGame>();
+            arrowGame?.UpdateConfig(instance.arrowCount.Value, instance.arrowOpacity.Value);
+        }
+    }
 
 
 
@@ -52,6 +72,7 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
                     if (!instance.enable.Value)
                         return;
                     var arrowGame = HeroController.instance.GetComponent<ArrowGame>();
+                    arrowGame.SetConfig(instance.arrowCount.Value, instance.arrowOpacity.Value);
                     if (arrowGame == null)
                         return;
                     ArrowDirection targetDir = arrowGame.CurrentTargetArrow;
@@ -63,6 +84,35 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
                         arrowGame.TriggerErrorEffect();
                         logger.LogDebug($"[NailArt] Expected: {(facingRight ? "Right" : "Left")}, Actual: {targetDir}, Result: FAILED");
                         action.fsmComponent.SendEvent("CANCEL");
+                    }
+                    else
+                    {
+                        arrowGame.OnSuccessfulAction();
+                        logger.LogDebug($"[NailArt] Expected: {(facingRight ? "Right" : "Left")}, Actual: {targetDir}, Result: SUCCESS");
+                    }
+                }
+                );
+            }
+            else if (self.FsmName == "Harpoon Dash" && self.gameObject.name.Contains("Hornet"))
+            {
+                self.AddTransition("Kick Up?", "CANCEL", "Regain Control");
+                self.InsertMethod("Kick Up?", 0, (action) =>
+                {
+                    if (!instance.enable.Value)
+                        return;
+                    var arrowGame = HeroController.instance.GetComponent<ArrowGame>();
+                    if (arrowGame == null)
+                        return;
+                    ArrowDirection targetDir = arrowGame.CurrentTargetArrow;
+                    bool facingRight = HeroController.instance.cState.facingRight;
+                    bool isMatch = (targetDir == ArrowDirection.Right && facingRight) ||
+                                    (targetDir == ArrowDirection.Left && !facingRight);
+                    if (!isMatch)
+                    {
+                        arrowGame.TriggerErrorEffect();
+                        logger.LogDebug($"[NailArt] Expected: {(facingRight ? "Right" : "Left")}, Actual: {targetDir}, Result: FAILED");
+                        action.fsmComponent.SendEvent("CANCEL");
+                        HeroController.instance.StartAnimationControlToIdle();
                     }
                     else
                     {
