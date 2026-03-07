@@ -14,7 +14,7 @@ namespace StubbornHornet;
 // TODO - adjust the plugin guid as needed
 [BepInAutoPlugin(id: "io.github.MCXGK3.stubbornhornet")]
 [BepInDependency("org.silksong-modding.fsmutil")]
-
+[BepInDependency(PrepatcherPlugin.PrepatcherPlugin.Id)]
 public partial class StubbornHornetPlugin : BaseUnityPlugin
 {
     internal static ManualLogSource logger { get; private set; } = null!;
@@ -187,6 +187,7 @@ public partial class StubbornHornetPlugin : BaseUnityPlugin
         {
             var arrowGame = self.gameObject.AddComponent<ArrowGame>();
             arrowGame.SetModEnabled(true);
+            ApplyArrowSettings();
 
         }
         catch (Exception ex)
